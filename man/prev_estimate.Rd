@@ -17,7 +17,8 @@ prev_estimate(
 
 A \code{data.table} containing column \code{n_at_risk} and one or both of
 columns \code{n_prev} and \code{n_prev_eff}, by stratifying columns
-\code{stratum_col_nms}. E.g. the output of \verb{[prev_lexis]} when it was
+\code{stratum_col_nms}. It may optionally contain column \code{n_cens}, the number
+of censored records, which is then also included in the output. E.g. the output of \verb{[prev_lexis]} when it was
 called with \code{n_at_risk_dt}.
 This object must contain every possible stratum combination of your
 stratifying columns. For instance every age group must be included in \code{dt}
@@ -42,8 +43,8 @@ E.g. \code{data.table::data.table(age_group = 1:18, weight = some_values)}.}
 }
 \value{
 Returns a \code{data.table} with columns of strata, \code{n_prev} and/or
-\code{n_prev_eff}, \code{n_at_risk}, and prevalence proportions. See
-\verb{[prop_estimate]}.
+\code{n_prev_eff}, \code{n_cens} (if it was in \code{dt}), \code{n_at_risk}, and prevalence
+proportions. See \verb{[prop_estimate]}.
 }
 \description{
 Produce estimates of prevalence proportions, optionally directly adjusted.
@@ -60,6 +61,11 @@ columns \code{n_prev} and \code{n_prev_eff}.
 Therefore the output contains proportion columns \code{p_prev} and/or
 \code{p_prev_eff} (with suffix \verb{_da} if direct adjusting was performed)
 and their standard errors and confidence intervals.
+\item If \code{dt} contains column \code{n_cens}, the number of censored records
+(as in the output of \verb{[prev_lexis]}), it is summed by the output strata
+and added into the output. If direct adjusting was performed, this means
+that \code{n_cens} is summed over the adjusting columns, e.g. over age groups,
+just like the count columns and \code{n_at_risk}.
 }
 }
 \section{News for version 0.6.0}{
@@ -67,6 +73,8 @@ and their standard errors and confidence intervals.
 
 New function \code{prev_estimate} for estimating prevalence proportions,
 optionally directly adjusted. A wrapper for \code{prop_estimate}.
+The output includes \code{n_cens} if it was included in input \code{dt}. It is
+summed over adjusting columns if direct adjusting was performed.
 }
 
 \examples{
@@ -85,7 +93,8 @@ dt <- data.table::CJ(
 )
 dt[j = "n_at_risk" := rpois(n = .N, lambda = 10000)]
 dt[j = "n_prev" := rbinom(n = .N, size = n_at_risk, prob = 0.01)]
-dt[j = "n_prev_eff" := n_prev + runif(n = .N, min = 0, max = 5)]
+dt[j = "n_cens" := rpois(n = .N, lambda = 5)]
+dt[j = "n_prev_eff" := n_prev + runif(n = .N, min = 0, max = n_cens)]
 
 # both n_prev and n_prev_eff
 pdt_1 <- popEpi::prev_estimate(
@@ -94,7 +103,10 @@ pdt_1 <- popEpi::prev_estimate(
 )
 stopifnot(
   c("sex", "year", "age_group") \%in\% names(pdt_1),
-  c("n_prev", "n_prev_eff", "n_at_risk") \%in\% names(pdt_1),
+  c("n_prev", "n_prev_eff", "n_cens", "n_at_risk") \%in\% names(pdt_1),
+  # n_cens comes after n_prev and n_prev_eff, as in prev_lexis output
+  names(pdt_1)[4:6] == c("n_prev", "n_prev_eff", "n_cens"),
+  all.equal(pdt_1[["n_cens"]], dt[["n_cens"]]),
   c("p_prev", "p_prev_se", "p_prev_eff", "p_prev_eff_se") \%in\% names(pdt_1),
   all.equal(pdt_1[["p_prev"]], pdt_1[["n_prev"]] / pdt_1[["n_at_risk"]]),
   all.equal(
@@ -113,7 +125,9 @@ pdt_2 <- popEpi::prev_estimate(
 )
 stopifnot(
   c("p_prev", "p_prev_se") \%in\% names(pdt_2),
-  !"p_prev_eff" \%in\% names(pdt_2)
+  !"p_prev_eff" \%in\% names(pdt_2),
+  # n_cens was not in input so it is not in output
+  !"n_cens" \%in\% names(pdt_2)
 )
 
 # only n_prev_eff
@@ -161,7 +175,12 @@ stopifnot(
   !"age_group" \%in\% names(pdt_4),
   nrow(pdt_4) == 4L,
   paste0("p_prev_da", c("", "_se", "_lo", "_hi")) \%in\% names(pdt_4),
-  paste0("p_prev_eff_da", c("", "_se", "_lo", "_hi")) \%in\% names(pdt_4)
+  paste0("p_prev_eff_da", c("", "_se", "_lo", "_hi")) \%in\% names(pdt_4),
+  # n_cens has been summed over the adjusting column age_group
+  all.equal(
+    pdt_4[["n_cens"]],
+    dt[j = list(n_cens = sum(n_cens)), keyby = c("sex", "year")][["n_cens"]]
+  )
 )
 
 # invalid input: neither n_prev nor n_prev_eff

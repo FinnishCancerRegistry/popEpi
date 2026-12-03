@@ -6,6 +6,8 @@
 
 New function `prev_estimate` for estimating prevalence proportions,
 optionally directly adjusted. A wrapper for `prop_estimate`.
+The output includes `n_cens` if it was included in input `dt`. It is
+summed over adjusting columns if direct adjusting was performed.
 
 ### popEpi::prop_estimate
 
