@@ -209,9 +209,9 @@ pdt_3 <- popEpi::prop_estimate(
 stopifnot(
   c("cancer_type", "sex", "year") \%in\% names(pdt_3),
   !"age_group" \%in\% names(pdt_3),
-  c("n_alive", "n_at_risk", "p_alive", "p_alive_se") \%in\% names(pdt_3),
-  pdt_3[["p_alive"]] >= 0,
-  pdt_3[["p_alive"]] <= 1
+  c("n_alive", "n_at_risk", "p_alive_da", "p_alive_da_se") \%in\% names(pdt_3),
+  pdt_3[["p_alive_da"]] >= 0,
+  pdt_3[["p_alive_da"]] <= 1
 )
 
 # multiple weight columns
