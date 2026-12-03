@@ -35,7 +35,7 @@ dt_join_assign__ <- function(
   return(invisible(x[]))
 }
 
-dt_independent_frame_dependent_contents <- function(
+dt_independent_frame_dependent_contents__ <- function(
   dt,
   select = NULL
 ) {

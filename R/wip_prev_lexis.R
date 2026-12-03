@@ -1005,7 +1005,7 @@ prev_lexis <- function(
   #   column `n_at_risk`.
   # @codedoc_comment_block popEpi::prev_lexis
   if (!is.null(n_at_risk_dt)) {
-    n_at_risk_dt <- dt_independent_frame_dependent_contents(n_at_risk_dt)
+    n_at_risk_dt <- dt_independent_frame_dependent_contents__(n_at_risk_dt)
     lapply(
       intersect(names(stratum_breaks), names(n_at_risk_dt)),
       function(ts_col_nm) {
@@ -1082,7 +1082,7 @@ prev_lexis <- function(
       weight_dt <- if_else__(
         is.null(weight_dt),
         NULL,
-        dt_independent_frame_dependent_contents(weight_dt)
+        dt_independent_frame_dependent_contents__(weight_dt)
       )
       adjust_ts_col_nms <- intersect(names(stratum_breaks), adjust_col_nms)
       lapply(

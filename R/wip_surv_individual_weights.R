@@ -479,7 +479,7 @@ surv_individual_weights <- function(
     # @codedoc_comment_block popEpi::surv_individual_weights
     observed_weight_dt <- surv_observed_weight_dt(
       lexis = lexis,
-      aggre_by = dt_independent_frame_dependent_contents(
+      aggre_by = dt_independent_frame_dependent_contents__(
         standard_weight_dt,
         select = setdiff(names(standard_weight_dt), "weight")
       ),
