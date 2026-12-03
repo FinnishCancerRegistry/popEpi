@@ -2,6 +2,11 @@
 
 ## News for version 0.6.0
 
+### popEpi::prop_estimate
+
+New function `prop_estimate` for estimating proportions, optionally
+directly adjusted.
+
 ### popEpi::rate_ratio
 
 Fixed the confidence interval formula for when `SE.method = TRUE`.
