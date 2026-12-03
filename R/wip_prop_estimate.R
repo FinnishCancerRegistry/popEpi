@@ -158,7 +158,7 @@ prop_estimate <- function(
   n_at_risk_col_nms,
   weight_dt = NULL,
   conf_lvls = 0.95,
-  conf_methods = "identity"
+  conf_methods = "log"
 ) {
   # @codedoc_comment_block news("popEpi::prop_estimate", "2026-12-03", "0.6.0")
   # New function `prop_estimate` for estimating proportions, optionally

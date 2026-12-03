@@ -115,7 +115,7 @@ prev_estimate <- function(
   stratum_col_nms,
   weight_dt = NULL,
   conf_lvls = 0.95,
-  conf_methods = "identity"
+  conf_methods = "log"
 ) {
   # @codedoc_comment_block news("popEpi::prev_estimate", "2026-12-03", "0.6.0")
   # New function `prev_estimate` for estimating prevalence proportions,
