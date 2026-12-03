@@ -2,6 +2,11 @@
 
 ## News for version 0.6.0
 
+### popEpi::prev_estimate
+
+New function `prev_estimate` for estimating prevalence proportions,
+optionally directly adjusted. A wrapper for `prop_estimate`.
+
 ### popEpi::prop_estimate
 
 New function `prop_estimate` for estimating proportions, optionally
