@@ -26,7 +26,7 @@ Depends:
     R (>= 3.5)
 Imports: 
     data.table (>= 1.10.4),
-    directadjusting (>= 0.6.0),
+    directadjusting (>= 0.7.0.9005),
     Epi (>= 2.0),
     methods,
     splines,
