@@ -11,7 +11,7 @@ rate_estimate(
   t_at_risk_dt,
   weight_dt = NULL,
   conf_lvls = 0.95,
-  conf_methods = "identity"
+  conf_methods = "log"
 )
 }
 \arguments{

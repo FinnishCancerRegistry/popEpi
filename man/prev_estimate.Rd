@@ -9,7 +9,7 @@ prev_estimate(
   stratum_col_nms,
   weight_dt = NULL,
   conf_lvls = 0.95,
-  conf_methods = "identity"
+  conf_methods = "log"
 )
 }
 \arguments{
