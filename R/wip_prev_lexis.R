@@ -1017,7 +1017,7 @@ prev_lexis <- function(
           .SDcols = c("level", "lo", "hi")
         ]
         data.table::setnames(interval_to_bounds_dt, "level", ts_col_nm)
-        dt_join_assign(
+        dt_join_assign__(
           x = n_at_risk_dt,
           i = interval_to_bounds_dt,
           on = ts_col_nm,
@@ -1026,7 +1026,7 @@ prev_lexis <- function(
         )
       }
     )
-    dt_join_assign(
+    dt_join_assign__(
       x = agdt,
       i = n_at_risk_dt,
       on = setdiff(intersect(names(n_at_risk_dt), names(agdt)), "n_at_risk"),
@@ -1106,13 +1106,13 @@ prev_lexis <- function(
             j = "id",
             value = seq_len(nrow(interval_to_bounds_dt))
           )
-          dt_join_assign(
+          dt_join_assign__(
             x = interval_to_bounds_dt,
             i = lexis_box_dt__(breaks = stratum_breaks[ts_col_nm]),
             on = paste0(ts_col_nm, c("_start", "_stop")),
             x_col_nms = paste0(ts_col_nm, "_id")
           )
-          dt_join_assign(
+          dt_join_assign__(
             x = weight_dt,
             i = interval_to_bounds_dt,
             on = ts_col_nm,
@@ -1128,7 +1128,7 @@ prev_lexis <- function(
         output_stratum_box_dt <- lexis_box_dt__(
           breaks = stratum_breaks[!names(stratum_breaks) %in% adjust_ts_col_nms]
         )
-        dt_join_assign(
+        dt_join_assign__(
           x = agdt,
           i = output_stratum_box_dt,
           on = setdiff(
@@ -1220,7 +1220,7 @@ prev_lexis <- function(
         .SDcols = c("n_at_risk", value_meta_dt[["n_col_nm"]]),
         keyby = output_stratum_col_nms
       ]
-      dt_join_assign(
+      dt_join_assign__(
         x = agdt,
         i = agdt_adj,
         on = output_stratum_col_nms,

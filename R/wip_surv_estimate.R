@@ -744,7 +744,7 @@ surv_estimate <- function(
   #   strata only (and not maybe some continuous variable).
   # @codedoc_comment_block popEpi::surv_estimate
   if (adjusting_type == "brenner") {
-    dt_join_assign(
+    dt_join_assign__(
       x = work_dt,
       i = weight_dt,
       on = intersect(names(work_dt), names(weight_dt)),

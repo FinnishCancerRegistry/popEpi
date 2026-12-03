@@ -1,4 +1,4 @@
-dt_join_assign <- function(
+dt_join_assign__ <- function(
   x,
   i,
   on,

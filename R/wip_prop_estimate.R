@@ -319,7 +319,7 @@ prop_estimate <- function(
     conf_methods = conf_methods
   )
   add_value_col_nms <- setdiff(names(adt), output_stratum_col_nms)
-  dt_join_assign(
+  dt_join_assign__(
     x = out,
     i = adt,
     on = output_stratum_col_nms,

@@ -210,7 +210,7 @@ rate_estimate <- function(
   #
   # - Add column `t_at_risk` from `t_at_risk_dt` to (copy of) `dt`.
   # @codedoc_comment_block popEpi::rate_estimate
-  dt_join_assign(
+  dt_join_assign__(
     x = dt,
     i = t_at_risk_dt,
     on = setdiff(names(t_at_risk_dt), "t_at_risk"),
@@ -282,7 +282,7 @@ rate_estimate <- function(
     conf_methods = conf_methods
   )
   add_value_col_nms <- setdiff(names(adt), output_stratum_col_nms)
-  dt_join_assign(
+  dt_join_assign__(
     x = out,
     i = adt,
     on = output_stratum_col_nms,
