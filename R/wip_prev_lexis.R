@@ -224,6 +224,43 @@ NULL
 #'   nrow(pdt) == 72
 #' )
 #'
+#' # stratifying columns of `n_at_risk_dt` must be a subset of the
+#' # stratifying columns of the output: here `ts_cal`, `sex`, `ts_age`, and
+#' # `ts_fut`. column `ts_cal` may be omitted.
+#' pdt <- popEpi::prev_lexis(
+#'   lexis = sire,
+#'   aggre_by = "sex",
+#'   observation_time_points = list(ts_cal = 2011.99),
+#'   stratum_breaks = list(
+#'     ts_age = c(seq(0, 85, 5), Inf),
+#'     ts_fut = c(0, 1, 5, 10, Inf)
+#'   ),
+#'   n_at_risk_dt = my_n_at_risk_dt[j = .SD, .SDcols = !"ts_cal"]
+#' )
+#' stopifnot(
+#'   "n_at_risk" %in% names(pdt),
+#'   !is.na(pdt[["n_at_risk"]])
+#' )
+#' bad_n_at_risk_dt <- data.table::copy(my_n_at_risk_dt)
+#' bad_n_at_risk_dt[j = "area" := 1L]
+#' msg <- tryCatch(
+#'   popEpi::prev_lexis(
+#'     lexis = sire,
+#'     aggre_by = "sex",
+#'     observation_time_points = list(ts_cal = 2011.99),
+#'     stratum_breaks = list(
+#'       ts_age = c(seq(0, 85, 5), Inf),
+#'       ts_fut = c(0, 1, 5, 10, Inf)
+#'     ),
+#'     n_at_risk_dt = bad_n_at_risk_dt
+#'   ),
+#'   error = function(e) conditionMessage(e)
+#' )
+#' stopifnot(
+#'   is.character(msg),
+#'   grepl("area", msg)
+#' )
+#'
 #' # + direct adjusting
 #' # first make a table of weights for direct adjusting.
 #' # this is the finnish population on 2023-12-31.
@@ -358,6 +395,11 @@ prev_lexis <- function(
   conf_lvls = 0.95,
   conf_methods = "log"
 ) {
+  # @codedoc_comment_block news("popEpi::prev_lexis", "2026-12-07", "0.6.0")
+  # New function `prev_lexis` for computing numbers of prevalent subjects
+  # at observation time points, optionally with effective numbers,
+  # prevalence proportions, and direct adjusting.
+  # @codedoc_comment_block news("popEpi::prev_lexis", "2026-12-07", "0.6.0")
   #' @template param_lexis
   assert_is_arg_lexis(lexis, dt = FALSE)
   #' @param observation_time_points `[list]` (no default)
@@ -445,6 +487,15 @@ prev_lexis <- function(
   #' - `NULL`: No population size data is merged into the output table.
   #' - `data.table`: Merge data from this table. See **Functions** and
   #'   **Examples**.
+  #'   + It must contain the value column `n_at_risk`. All its other columns
+  #'     are stratifying columns, and they must be a subset of the stratifying
+  #'     columns of the output: the time scale used in
+  #'     `observation_time_points`, the columns in `aggre_by`, and the time
+  #'     scales used in `stratum_breaks`. E.g. with
+  #'     `aggre_by = "sex"`, `observation_time_points = list(ts_cal = 2011.99)`
+  #'     and `stratum_breaks = list(ts_age = ..., ts_fut = ...)`,
+  #'     `n_at_risk_dt` may contain any of the columns `sex`, `ts_cal`,
+  #'     `ts_age`, and `ts_fut` (in addition to `n_at_risk`), but no others.
   #'   + It can but does not need to contain as a stratifying column
   #'     the time scale used in argument `observation_time_points`. If it is
   #'     included, then it must be included containing the same exact values,
@@ -461,16 +512,74 @@ prev_lexis <- function(
   #'     The simple way to form a `factor` with such levels is `[cut]`.
   #'     The lower and upper bounds must match the breaks used in argument
   #'     `stratum_breaks`, so for the above example you should have
-  #'     `stratum_breaks = list(ts_cal = c(0, 5, 10, ..., 80, 85, Inf), ...)`.
+  #'     `stratum_breaks = list(ts_age = c(0, 5, 10, ..., 80, 85, Inf), ...)`.
   stopifnot(
     inherits(n_at_risk_dt, c("NULL", "data.frame"))
   )
   if (is.data.frame(n_at_risk_dt)) {
-    stopifnot(
-      "n_at_risk" %in% names(n_at_risk_dt),
-      setdiff(names(n_at_risk_dt), "n_at_risk") %in% names(lexis),
-      names(observation_time_points) %in% names(n_at_risk_dt)
+    if (!"n_at_risk" %in% names(n_at_risk_dt)) {
+      stop("`n_at_risk_dt` must contain column `n_at_risk`.")
+    }
+    n_at_risk_dt_allowed_stratum_col_nms <- c(
+      names(observation_time_points),
+      names(aggre_by),
+      names(stratum_breaks)
     )
+    n_at_risk_dt_stratum_col_nms <- setdiff(names(n_at_risk_dt), "n_at_risk")
+    n_at_risk_dt_bad_col_nms <- setdiff(
+      n_at_risk_dt_stratum_col_nms,
+      n_at_risk_dt_allowed_stratum_col_nms
+    )
+    if (length(n_at_risk_dt_bad_col_nms) > 0) {
+      stop(
+        "`n_at_risk_dt` contains stratifying columns which are not ",
+        "stratifying columns of the output: ",
+        deparse1(n_at_risk_dt_bad_col_nms), ". The stratifying columns ",
+        "of `n_at_risk_dt` must be a subset of the time scale in ",
+        "`observation_time_points`, the columns in `aggre_by`, and the ",
+        "time scales in `stratum_breaks`: ",
+        deparse1(n_at_risk_dt_allowed_stratum_col_nms), "."
+      )
+    }
+    if (names(observation_time_points) %in% n_at_risk_dt_stratum_col_nms) {
+      n_at_risk_dt_miss_obs_tps <- setdiff(
+        observation_time_points[[1L]],
+        n_at_risk_dt[[names(observation_time_points)]]
+      )
+      if (length(n_at_risk_dt_miss_obs_tps) > 0) {
+        stop(
+          "`n_at_risk_dt` contains column `",
+          names(observation_time_points), "` but it does not contain ",
+          "these values of `observation_time_points`: ",
+          deparse1(n_at_risk_dt_miss_obs_tps), "."
+        )
+      }
+    }
+    lapply(
+      intersect(names(stratum_breaks), n_at_risk_dt_stratum_col_nms),
+      function(ts_col_nm) {
+        if (!is.factor(n_at_risk_dt[[ts_col_nm]])) {
+          stop(
+            "`n_at_risk_dt$", ts_col_nm, "` must be a `factor` because ",
+            "`", ts_col_nm, "` is a time scale in `stratum_breaks`. ",
+            "See `?prev_lexis`."
+          )
+        }
+      }
+    )
+    n_at_risk_dt_is_dup <- if (length(n_at_risk_dt_stratum_col_nms) == 0) {
+      nrow(n_at_risk_dt) > 1L
+    } else {
+      anyDuplicated(
+        as.data.frame(n_at_risk_dt)[n_at_risk_dt_stratum_col_nms]
+      ) > 0L
+    }
+    if (n_at_risk_dt_is_dup) {
+      stop(
+        "`n_at_risk_dt` has duplicated rows in its stratifying columns ",
+        deparse1(n_at_risk_dt_stratum_col_nms), "."
+      )
+    }
   }
 
   #' @param weight_dt `[NULL, data.table]` (default `NULL`)

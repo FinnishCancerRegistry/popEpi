@@ -9,6 +9,12 @@ optionally directly adjusted. A wrapper for `prop_estimate`.
 The output includes `n_cens` if it was included in input `dt`. It is
 summed over adjusting columns if direct adjusting was performed.
 
+### popEpi::prev_lexis
+
+New function `prev_lexis` for computing numbers of prevalent subjects
+at observation time points, optionally with effective numbers,
+prevalence proportions, and direct adjusting.
+
 ### popEpi::prop_estimate
 
 New function `prop_estimate` for estimating proportions, optionally

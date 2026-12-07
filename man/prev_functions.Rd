@@ -97,6 +97,15 @@ E.g. \code{list(merge_dt_harmonisers = my_harmonisers)}.}
 \item \code{data.table}: Merge data from this table. See \strong{Functions} and
 \strong{Examples}.
 \itemize{
+\item It must contain the value column \code{n_at_risk}. All its other columns
+are stratifying columns, and they must be a subset of the stratifying
+columns of the output: the time scale used in
+\code{observation_time_points}, the columns in \code{aggre_by}, and the time
+scales used in \code{stratum_breaks}. E.g. with
+\code{aggre_by = "sex"}, \code{observation_time_points = list(ts_cal = 2011.99)}
+and \code{stratum_breaks = list(ts_age = ..., ts_fut = ...)},
+\code{n_at_risk_dt} may contain any of the columns \code{sex}, \code{ts_cal},
+\code{ts_age}, and \code{ts_fut} (in addition to \code{n_at_risk}), but no others.
 \item It can but does not need to contain as a stratifying column
 the time scale used in argument \code{observation_time_points}. If it is
 included, then it must be included containing the same exact values,
@@ -113,7 +122,7 @@ The brackets must be included but their directions are ignored.
 The simple way to form a \code{factor} with such levels is \verb{[cut]}.
 The lower and upper bounds must match the breaks used in argument
 \code{stratum_breaks}, so for the above example you should have
-\code{stratum_breaks = list(ts_cal = c(0, 5, 10, ..., 80, 85, Inf), ...)}.
+\code{stratum_breaks = list(ts_age = c(0, 5, 10, ..., 80, 85, Inf), ...)}.
 }
 }}
 
@@ -314,6 +323,14 @@ the latter was estimated.
 "raw" sums of \code{n_at_risk}, \code{n_prev}, and \code{n_prev_eff} if it was
 computed.
 }
+}
+
+\section{News for version 0.6.0}{
+
+
+New function \code{prev_lexis} for computing numbers of prevalent subjects
+at observation time points, optionally with effective numbers,
+prevalence proportions, and direct adjusting.
 }
 
 \examples{
@@ -530,6 +547,43 @@ stopifnot(
   "n_prev" \%in\% names(pdt),
   paste0("p_prev", c("", "_se", "_lo", "_hi")) \%in\% names(pdt),
   nrow(pdt) == 72
+)
+
+# stratifying columns of `n_at_risk_dt` must be a subset of the
+# stratifying columns of the output: here `ts_cal`, `sex`, `ts_age`, and
+# `ts_fut`. column `ts_cal` may be omitted.
+pdt <- popEpi::prev_lexis(
+  lexis = sire,
+  aggre_by = "sex",
+  observation_time_points = list(ts_cal = 2011.99),
+  stratum_breaks = list(
+    ts_age = c(seq(0, 85, 5), Inf),
+    ts_fut = c(0, 1, 5, 10, Inf)
+  ),
+  n_at_risk_dt = my_n_at_risk_dt[j = .SD, .SDcols = !"ts_cal"]
+)
+stopifnot(
+  "n_at_risk" \%in\% names(pdt),
+  !is.na(pdt[["n_at_risk"]])
+)
+bad_n_at_risk_dt <- data.table::copy(my_n_at_risk_dt)
+bad_n_at_risk_dt[j = "area" := 1L]
+msg <- tryCatch(
+  popEpi::prev_lexis(
+    lexis = sire,
+    aggre_by = "sex",
+    observation_time_points = list(ts_cal = 2011.99),
+    stratum_breaks = list(
+      ts_age = c(seq(0, 85, 5), Inf),
+      ts_fut = c(0, 1, 5, 10, Inf)
+    ),
+    n_at_risk_dt = bad_n_at_risk_dt
+  ),
+  error = function(e) conditionMessage(e)
+)
+stopifnot(
+  is.character(msg),
+  grepl("area", msg)
 )
 
 # + direct adjusting
