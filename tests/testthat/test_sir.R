@@ -758,3 +758,79 @@ testthat::test_that("sir_exp and sir_ag and sir_lexis are working", {
   plot(a2)
   plot(a4)
 })
+
+testthat::test_that("sir test.type = 'trend' computes linear trend LRT", {
+  d <- data.frame(
+    age = 1:5,
+    obs = c(12, 15, 16, 24, 30),
+    pyrs = 1000
+  )
+  ref <- data.frame(
+    age = 1:5,
+    rate = c(15, 15, 15, 16, 17) / 1000
+  )
+
+  s_hom <- sir(
+    coh.data = d,
+    coh.obs = obs,
+    coh.pyrs = pyrs,
+    ref.data = ref,
+    ref.rate = rate,
+    adjust = age,
+    print = age,
+    test.type = "homogeneity"
+  )
+  s_trend <- sir(
+    coh.data = d,
+    coh.obs = obs,
+    coh.pyrs = pyrs,
+    ref.data = ref,
+    ref.rate = rate,
+    adjust = age,
+    print = age,
+    test.type = "trend"
+  )
+
+  d$expected <- d$pyrs * ref$rate
+  m0 <- glm(obs ~ 1, family = poisson, data = d, offset = log(expected))
+  p_hom <- anova(
+    m0,
+    glm(obs ~ factor(age), family = poisson, data = d, offset = log(expected)),
+    test = "Chisq"
+  )[2, "Pr(>Chi)"]
+  p_trend <- anova(
+    m0,
+    glm(obs ~ age, family = poisson, data = d, offset = log(expected)),
+    test = "Chisq"
+  )[2, "Pr(>Chi)"]
+
+  testthat::expect_equal(attr(s_hom, "sir.meta")$lrt.test, p_hom)
+  testthat::expect_equal(attr(s_trend, "sir.meta")$lrt.test, p_trend)
+  testthat::expect_equal(attr(s_trend, "sir.meta")$lrt.test.type, "trend")
+
+  # sir_exp also uses the trend covariate model
+  se_trend <- sir_exp(
+    d,
+    obs = obs,
+    exp = expected,
+    pyrs = pyrs,
+    print = age,
+    test.type = "trend"
+  )
+  testthat::expect_equal(attr(se_trend, "sir.meta")$lrt.test, p_trend)
+
+  # single-level print variable dropped from fa should not break trend LRT
+  d$grp <- factor("A")
+  testthat::expect_message(
+    se_const <- sir_exp(
+      d,
+      obs = obs,
+      exp = expected,
+      pyrs = pyrs,
+      print = c("grp", "age"),
+      test.type = "trend"
+    ),
+    "has only one level"
+  )
+  testthat::expect_equal(attr(se_const, "sir.meta")$lrt.test, p_trend)
+})

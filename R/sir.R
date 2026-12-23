@@ -774,14 +774,14 @@ sir_est <- function(
       covariates <- a
     }
     if (test.type == 'trend') {
-      covariates <- paste(print, collapse = ' + ')
+      covariates <- paste(rev(fa), collapse = ' + ')
     }
 
     fit_full <- tryCatch(
       do.call(
         "glm",
         list(
-          formula = terms(as.formula(paste0('observed ~ 1 + ', a))),
+          formula = terms(as.formula(paste0('observed ~ 1 + ', covariates))),
           offset = log(table[, expected]),
           data = table,
           family = poisson(log)
